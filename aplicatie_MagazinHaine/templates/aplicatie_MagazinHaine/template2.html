@@ -1,0 +1,18 @@
+{% extends "aplicatie_MagazinHaine/baza.html" %}
+{% block title %}Pagina articolului{% endblock %}
+
+{% block content %}
+<h1>Titlu</h1>
+<p>paragraf
+    {% if messages %}
+    <ul class="messages">
+        {% for message in messages %}
+            <li class="mesaj-{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+    </ul>
+{% endif %}
+
+</p>
+{% endblock %}
+
+

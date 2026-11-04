@@ -1,0 +1,28 @@
+{% extends "aplicatie_MagazinHaine/baza.html" %}
+{% load static %}
+
+{% block titlu %}Magazin de haine{% endblock %}
+
+{% block continut %}
+    <section class="prezentare">
+        <img src="{% static 'imagini/fundal.jpg' %}" alt="Banner magazin de haine">
+        <h2>Bun venit in magazinul nostru de haine</h2>
+        <p>Descrierea proiectului: un site comercial care vinde haine pentru femei, barbati,
+        organizate pe categorii, branduri și colecții.</p>
+    </section>
+
+    <section id="orar">
+        <h2>Orar de lucru</h2>
+        <p>{{ firma.program }}. Duminica magazinul este inchis.</p>
+    </section>
+
+    <section id="promotii">
+        <h2>Promotii curente</h2>
+        <p>Reduceri de sezon la colectia de toamna si transport gratuit pentru comenzi peste 300 lei.</p>
+    </section>
+
+    <section id="colectii">
+        <h2>Colectii</h2>
+        <p>Descopera colectiile de primavara-vara si toamna-iarna, pentru toate varstele.</p>
+    </section>
+{% endblock %}

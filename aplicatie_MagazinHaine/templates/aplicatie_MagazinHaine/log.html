@@ -1,0 +1,51 @@
+{% extends "aplicatie_MagazinHaine/baza.html" %}
+
+{% block titlu %}Log accesari{% endblock %}
+
+{% block continut %}
+    <h2>Log accesari</h2>
+
+    {% for eroare in erori %}
+        <p style="color: red;">{{ eroare }}</p>
+    {% endfor %}
+
+    {% if afiseaza_lista %}
+        {% if coloane %}
+            <table border="1" cellpadding="4">
+                <tr>{% for c in coloane %}<th>{{ c }}</th>{% endfor %}</tr>
+                {% for rand in randuri %}
+                    <tr>{% for celula in rand %}<td>{{ celula }}</td>{% endfor %}</tr>
+                {% endfor %}
+            </table>
+        {% else %}
+            <ul>
+                {% for a in lista %}
+                    <li><a href="{% url 'accesare' a.id %}">#{{ a.id }}</a> {{ a.url }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if eroare_final %}<p style="color: red;">{{ eroare_final }}</p>{% endif %}
+    {% endif %}
+
+    <p>Cea mai putin accesata pagina: <b>{{ cea_mai_putin.0 }}</b> ({{ cea_mai_putin.1 }})</p>
+    <p>Cea mai accesata pagina: <b>{{ cea_mai_mult.0 }}</b> ({{ cea_mai_mult.1 }})</p>
+
+    {% if nr_total is not None %}
+        <h2>Numar accesari</h2>
+        <p>De cand a pornit serverul au fost {{ nr_total }} accesari.</p>
+    {% endif %}
+
+    {% if detalii %}
+        <h2>Detalii</h2>
+        <ul>
+            {% for id, moment in detalii %}<li>#{{ id }}: {{ moment }}</li>{% endfor %}
+        </ul>
+    {% endif %}
+
+    <h2>Parametri</h2>
+    <p>Numar parametri primiti: {{ nume_parametri|length }}</p>
+    <ul>
+        {% for nume in nume_parametri %}<li>{{ nume }}</li>{% endfor %}
+    </ul>
+{% endblock %}
+

@@ -1,0 +1,84 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titlu %}Magazin de haine{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/nav.css' %}">
+    {% block css_extra %}{% endblock %}
+</head>
+<body>
+
+<header>
+    <div class="antet">
+        <h1 class="logo"><a href="{% url 'index' %}">{{ firma.nume }}</a></h1>
+        <p class="slogan">Haine pentru fiecare zi</p>
+    </div>
+
+    <nav class="meniu">
+        <input type="checkbox" id="comuta-meniu" class="comuta-meniu">
+        <label for="comuta-meniu" class="hamburger">☰ Meniu</label>
+        <ul class="nivel1">
+            <li>
+                <a href="{% url 'index' %}">Acasa</a>
+                <ul class="submeniu">
+                    <li><a href="{% url 'index' %}#orar">Orar de lucru</a></li>
+                    <li><a href="{% url 'index' %}#promotii">Promotii curente</a></li>
+                    <li><a href="{% url 'index' %}#colectii">Colectii</a></li>
+                </ul>
+            </li>
+            <li>
+                <span tabindex="0">Magazin</span>
+                <ul class="submeniu">
+                    <li><a href="{% url 'produse' %}">Produse</a></li>
+                    <li><a href="{% url 'cos_virtual' %}">Cos virtual</a></li>
+                </ul>
+            </li>
+            <li>
+                <a href="{% url 'despre' %}">Despre</a>
+                <ul class="submeniu">
+                    <li><a href="{% url 'despre' %}#povestea">Povestea noastra</a></li>
+                    <li><a href="{% url 'despre' %}#valori">Valorile noastre</a></li>
+                    <li><a href="{% url 'istoric' %}">Istoric</a></li>
+                </ul>
+            </li>
+            <li><a href="{% url 'contact' %}">Contact</a></li>
+            <li>
+                <span tabindex="0">Server</span>
+                <ul class="submeniu">
+                    <li><a href="{% url 'info' %}">Informatii server</a></li>
+                    <li><a href="{% url 'log' %}">Log accesari</a></li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+</header>
+
+<main>
+    {% block continut %}{% endblock %}
+</main>
+
+<footer>
+    <div class="footer-coloane">
+        <div>
+            <h3>{{ firma.nume }}</h3>
+            <p>Infiintata in {{ firma.an_infiintare }}</p>
+            <p>CUI: {{ firma.cui }}</p>
+        </div>
+        <div>
+            <h3>Contact</h3>
+            <p>Telefon: {{ firma.telefon }}</p>
+            <p>Adresa: {{ firma.adresa }}</p>
+            <p>Program: {{ firma.program }}</p>
+        </div>
+        <div>
+            <h3>Vizitator</h3>
+            <p>Adresa ta IP: {{ request.ip_client }}</p>
+        </div>
+    </div>
+    <p class="copyright">&copy; {{ firma.an_infiintare }}&ndash;{% now "Y" %} {{ firma.nume }}. Toate drepturile rezervate.</p>
+</footer>
+
+</body>
+</html>

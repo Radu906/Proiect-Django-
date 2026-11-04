@@ -1,0 +1,23 @@
+{% extends "aplicatie_MagazinHaine/baza.html" %}
+
+{% block titlu %}Accesarea {{ a.id }}{% endblock %}
+
+{% block continut %}
+    <h2>Accesarea {{ a.id }}</h2>
+    <ul>
+        <li>id: {{ a.id }}</li>
+        <li>ip_client: {{ a.ip_client }}</li>
+        <li>url: {{ a.url }}</li>
+        <li>pagina: {{ a.pagina }}</li>
+        <li>data: {{ a.data }}</li>
+        <li>parametri:
+            <ul>
+                {% for nume, valoare in a.lista_parametri %}
+                    <li>{{ nume }} = {{ valoare|default_if_none:"(fara valoare)" }}</li>
+                {% empty %}
+                    <li>(niciun parametru)</li>
+                {% endfor %}
+            </ul>
+        </li>
+    </ul>
+{% endblock %}

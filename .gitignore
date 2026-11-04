@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+
+# Mediu virtual
+venv/
+.venv/
+
+# Baza de date locală și fișiere încărcate
+db.sqlite3
+media/
+
+# Editor / sistem
+.vscode/
+.idea/
+.DS_Store
