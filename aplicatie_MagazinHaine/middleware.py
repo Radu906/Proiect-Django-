@@ -15,34 +15,34 @@ class MiddlewareNou:
 
     def __call__(self, request):
         # cod de procesare a cererii ....      
-        #putem trimite date către funcția de vizualizare; le setăm ca proprietăți în request     
+        #putem trimite date catre functia de vizualizare; le setam ca proprietati in request     
         request.proprietate_noua=17    
         request.ip = get_ip(request)   
         request.ip_client = get_ip(request)
-        # se apelează indirect funcția de vizualizare (din views.py)
+        # se apeleaza indirect functia de vizualizare (din views.py)
         response = self.get_response(request)      
 
-        # putem adauga un header HTTP pentru toate răspunsurile
+        # putem adauga un header HTTP pentru toate raspunsurile
         response['header_nou'] = 'valoare'
 
-        #verificăm tipul de conținut folosind headerul HTTP Content-Type
+        #verificam tipul de continut folosind headerul HTTP Content-Type
         # putem transmite divere resurse (imagini, css etc.), nu doar html-uri
         if response.has_header('Content-Type') and 'text/html' in response['Content-Type']:
         
-            # obținem conținutul raspunsului
-            # (response.content este memorat sub forma de bytes -> transformăm în string
+            # obtinem continutul raspunsului
+            # (response.content este memorat sub forma de bytes -> transformam in string
             content = response.content.decode('utf-8')
         
-            # Modificăm conținutul raspunsului generat din views
+            # Modificam continutul raspunsului generat din views
             new_content = content.replace(
                 '</body>',
                 '<div>Continut suplimentar</div></body>'
             )
         
-            # Suprascriem conținutul răspunsului (in obiectul response)
+            # Suprascriem continutul raspunsului (in obiectul response)
             response.content = new_content.encode('utf-8')
         
-            # Actualizăm lungimea conținutului -> obligatoriu pentru headerele HTTP
+            # Actualizam lungimea continutului -> obligatoriu pentru headerele HTTP
             response['Content-Length'] = len(response.content)
     
         return response

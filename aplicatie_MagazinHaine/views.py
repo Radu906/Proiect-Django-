@@ -1,18 +1,38 @@
-from django.shortcuts import render
 
 # Create your views here.
 from django.http import HttpResponse, HttpResponseNotFound
-from urllib.parse import urlparse
+from urllib.parse import urlparse,urlencode
 from collections import Counter
-
+from django.conf import settings
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from .models import Produs
 from django.shortcuts import render
+from django.urls import reverse
+from .models import Categorie, Produs
+
+import os
+from datetime import date
+
+from urllib.parse import urlencode
+import datetime
+
+from django.conf import settings
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.http import JsonResponse
+from django.shortcuts import redirect, render
+from django.utils.safestring import mark_safe
+from django.utils.text import slugify
+
+from . import servicii
+from .forms import FormContact, FormFiltrare
+from .models import Categorie, Departament, Produs
 
 
 def index(request):
+    # trimite_email()
     accesare = creeaza_accesare(request)
     return render(request, "aplicatie_MagazinHaine/index.html")
+
 
 def info(request):
     accesare = creeaza_accesare(request)
@@ -209,7 +229,7 @@ def log(request):
                     erori.append(f"Coloana necunoscuta: {c}")
         randuri = [[coloane_tabel[c](a) for c in coloane] for a in lista]
 
-    # ?accesari=nr  și/sau  ?accesari=detalii
+    # ?accesari=nr  si/sau  ?accesari=detalii
     moduri = request.GET.getlist("accesari")
     for m in moduri:
         if m not in ("nr", "detalii"):
@@ -253,31 +273,391 @@ def pagina_in_lucru(request, nume_pagina):
 
 # paginile care nu sunt inca implementate: toate afiseaza in_lucru.html
 
-def contact(request):
-    return pagina_in_lucru(request, "Contact")
 
 
 def cos_virtual(request):
     return pagina_in_lucru(request, "Cos virtual")
 
 
+COLOANE_SORTARE = {"nume": "nume", "pret": "pret", "stoc": "stoc", "data": "data_adaugare", "categorie": "categorie__nume"}
+ETICHETE_COLOANE = {"nume": "Nume", "pret": "Pret", "stoc": "Stoc", "data": "Data adaugarii", "categorie": "Categorie"}
+
+def construieste_url(cale, parametri):
+    """Pune la loc parametrii in URL. 'parametri' este un QueryDict (copia lui request.GET).
+    Daca nu mai ramane niciun parametru, intoarce doar calea."""
+    text = parametri.urlencode()
+    if text == "":
+        return cale
+    return cale + "?" + text
+
+def url_cu_pagina(cale, get, numar_pagina):
+    """Linkul catre o alta pagina a listei, cu aceleasi filtre si aceeasi sortare."""
+    parametri = get.copy()
+    parametri["pagina"] = str(numar_pagina)
+    return construieste_url(cale, parametri)
+
+
+def url_cu_sortare(cale, get, coloana, directie):
+    parametri = get.copy()
+    parametri["col"] = coloana
+    parametri["sort"] = directie
+    if "pagina" in parametri:
+        del parametri["pagina"]   # cand se schimba sortarea, ne intoarcem la prima pagina
+    return construieste_url(cale, parametri)
+
+
+def url_cu_taguri(cale, get, lista_taguri):
+    """Linkul cu o alta lista de taguri active (lista poate fi si goala)."""
+    parametri = get.copy()
+    if "tag" in parametri:
+        del parametri["tag"]
+    if len(lista_taguri) > 0:
+        parametri.setlist("tag", lista_taguri)
+    if "pagina" in parametri:
+        del parametri["pagina"]
+    return construieste_url(cale, parametri)
+
+
+
+def pagina_eroare(request, titlu, mesaj):
+    return render(request, "aplicatie_MagazinHaine/eroare.html", {"titlu": titlu, "mesaj": mesaj}, status=404)
+
+
+def lista_produse(request, categorie=None):
+    """Folosita si pentru /produse, si pentru /categorii/<nume>:
+    formular de filtrare, taguri, sortare si paginare."""
+    creeaza_accesare(request)
+    cale = request.path
+    get = request.GET
+
+    # 1. produsele de la care pornim (toate, sau doar cele din categoria curenta)
+    produse_gasite = Produs.objects.select_related("categorie", "brand")
+    if categorie is not None:
+        produse_gasite = produse_gasite.filter(categorie=categorie)
+
+    # tagurile pe care le pot alege (fara repetari, in ordine alfabetica)
+    taguri_disponibile = []
+    for lista_taguri in produse_gasite.values_list("taguri", flat=True):
+        for tag in lista_taguri:
+            if tag not in taguri_disponibile:
+                taguri_disponibile.append(tag)
+    taguri_disponibile.sort()
+
+    # 2. formularul de filtrare. Foloseste GET, ca filtrele sa ramana in URL
+    # si sa se pastreze in linkurile de sortare si de paginare.
+    formular_trimis = False
+    for camp in FormFiltrare.base_fields:
+        if camp in get:
+            formular_trimis = True
+
+    if formular_trimis:
+        formular = FormFiltrare(get, categorie_fixa=categorie)
+    else:
+        formular = FormFiltrare(None, categorie_fixa=categorie)
+
+    filtre = {}
+    formular_valid = False
+    if formular_trimis:
+        if formular.is_valid():
+            formular_valid = True
+            filtre = formular.cleaned_data
+            produse_gasite = formular.filtreaza(produse_gasite)
+            if settings.DEBUG:
+                messages.debug(request, "Filtre primite de server: " + str(get.dict()))
+        else:
+            messages.error(request, "Formularul de filtrare contine erori, deci filtrele nu au fost aplicate. "
+                                    "Corecteaza campurile marcate.")
+            if "categorie" in formular.errors:
+                messages.error(request, "Valoarea categoriei a fost modificata fata de cea afisata pe aceasta pagina. "
+                                        "Filtrarea a fost ignorata.")
+    elif categorie is not None:
+        messages.info(request, "Vezi doar produsele din categoria „" + categorie.nume + "”. "
+                            "Filtrele de mai jos se aplica in cadrul acestei categorii.")
+
+    # cate produse pe pagina si cate coloane (daca formularul nu e trimis sau valid, valorile implicite)
+    pe_pagina = filtre.get("pe_pagina")
+    if not pe_pagina:
+        pe_pagina = settings.PROD_PER_PAG
+    coloane = filtre.get("coloane")
+    if not coloane:
+        coloane = 3
+
+    # 3. avertisment la repaginare: tin minte in sesiune ultima valoare folosita
+    anterior = request.session.get("pe_pagina_anterior")
+    if formular_valid and anterior is not None and anterior != pe_pagina:
+        messages.warning(request, "Ai schimbat numarul de produse de pe pagina: in urma repaginarii e posibil sa fi sarit "
+                                "peste unele produse sau sa le vezi din nou pe cele deja vizualizate.")
+    request.session["pe_pagina_anterior"] = pe_pagina
+
+    # 4. tagurile active (?tag=vara&tag=sport): produsul trebuie sa le aiba pe toate
+    taguri_active = []
+    for tag in get.getlist("tag"):
+        if tag != "" and tag not in taguri_active:
+            taguri_active.append(tag)
+    if len(taguri_active) > 0:
+        produse_gasite = produse_gasite.filter(taguri__contains=taguri_active)
+
+    # 5. sortarea
+    col = get.get("col", "nume")
+    if col not in COLOANE_SORTARE:
+        col = "nume"
+    sort = get.get("sort", "a")
+    if sort != "d":
+        sort = "a"
+    camp_sortare = COLOANE_SORTARE[col]
+    if sort == "d":
+        camp_sortare = "-" + camp_sortare
+    produse_gasite = produse_gasite.order_by(camp_sortare, "pk")
+
+    # 6. paginarea
+    paginator = Paginator(produse_gasite, pe_pagina)
+    pagina = paginator.get_page(get.get("pagina"))
+
+    # mesaj de succes doar cand se trimite formularul, nu la fiecare pagina rasfoita
+    if formular_valid and "pagina" not in get and paginator.count > 0:
+        messages.success(request, "Filtrele au fost aplicate: au fost gasite " + str(paginator.count) + " produse.")
+    if paginator.count == 0 and (formular_valid or len(taguri_active) > 0):
+        messages.warning(request, "Niciun produs nu corespunde filtrelor alese. Incearca sa modifici sau sa resetezi filtrele.")
+
+    # 7. linkurile din pagina
+    for produs in pagina:
+        produs.taguri_linkuri = []
+        for tag in produs.taguri:
+            if tag in taguri_active:
+                taguri_noi = taguri_active   # tagul e deja activ: linkul lasa lista neschimbata
+            else:
+                taguri_noi = taguri_active + [tag]
+            produs.taguri_linkuri.append((tag, url_cu_taguri(cale, get, taguri_noi)))
+
+    butoane_taguri = []   # butoanele cu care elimin un tag activ
+    for tag in taguri_active:
+        taguri_ramase = []
+        for alt_tag in taguri_active:
+            if alt_tag != tag:
+                taguri_ramase.append(alt_tag)
+        butoane_taguri.append((tag, url_cu_taguri(cale, get, taguri_ramase)))
+
+    taguri_de_adaugat = []   # tagurile pe care le pot adauga la cele active
+    for tag in taguri_disponibile:
+        if tag not in taguri_active:
+            taguri_de_adaugat.append((tag, url_cu_taguri(cale, get, taguri_active + [tag])))
+
+    linkuri_sortare = []
+    for cheie in ETICHETE_COLOANE:
+        linkuri_sortare.append((cheie, ETICHETE_COLOANE[cheie],
+                                url_cu_sortare(cale, get, cheie, "a"),
+                                url_cu_sortare(cale, get, cheie, "d")))
+
+    url_anterioara = None
+    if pagina.has_previous():
+        url_anterioara = url_cu_pagina(cale, get, pagina.previous_page_number())
+    url_urmatoare = None
+    if pagina.has_next():
+        url_urmatoare = url_cu_pagina(cale, get, pagina.next_page_number())
+
+    # Sortarea si tagurile nu sunt campuri ale formularului. Le trimit inapoi ca inputuri ascunse,
+    # ca sa nu se piarda cand se apasa "Filtreaza".
+    parametri_pastrati = []
+    for valoare in get.getlist("col"):
+        parametri_pastrati.append(("col", valoare))
+    for valoare in get.getlist("sort"):
+        parametri_pastrati.append(("sort", valoare))
+    for tag in taguri_active:
+        parametri_pastrati.append(("tag", tag))
+
+    # Linkul de resetare: scot din URL toate campurile formularului, tagurile si pagina.
+    # Sortarea ramane.
+    parametri_reset = get.copy()
+    for camp in FormFiltrare.base_fields:
+        if camp in parametri_reset:
+            del parametri_reset[camp]
+    if "tag" in parametri_reset:
+        del parametri_reset["tag"]
+    if "pagina" in parametri_reset:
+        del parametri_reset["pagina"]
+    url_reset = construieste_url(cale, parametri_reset)
+
+    return render(request, "aplicatie_MagazinHaine/produse.html", {
+        "categorie": categorie, "pagina": pagina, "paginator": paginator,
+        "url_anterioara": url_anterioara, "url_urmatoare": url_urmatoare,
+        "butoane_taguri": butoane_taguri,
+        "url_fara_taguri": url_cu_taguri(cale, get, []),
+        "taguri_disponibile": taguri_de_adaugat,
+        "linkuri_sortare": linkuri_sortare, "col": col, "sort": sort,
+        "formular": formular, "coloane": coloane,
+        "parametri_pastrati": parametri_pastrati, "url_reset": url_reset,
+    })
+
+
 def produse(request):
-    nrPagina=request.GET.get("pagina", 1 )
-    # veti trata situatia in care nu e dat un numar intreg
-    produse=Produs.objects.all()
-    paginator = Paginator(produse, 3)
-    mesajEroare=None
+    return lista_produse(request)
+
+
+def categorie(request, nume_categorie):
     try:
-        obPagina = paginator.page(nrPagina)
-    except EmptyPage:
-        obPagina=None
-        mesajEroare = "Nu mai sunt produse"
-    return render(request, 'aplicatie_MagazinHaine/produse.html',
-                    {
-                        'pagina': obPagina,
-                        'eroare': mesajEroare
-                    }
+        cat = Categorie.objects.get(nume=nume_categorie)
+    except Categorie.DoesNotExist:
+        return pagina_eroare(request, "Categorie inexistenta", f"Nu exista nicio categorie numita „{nume_categorie}”.")
+    return lista_produse(request, cat)
+
+
+
+
+# ---------------- contact ----------------
+
+def contact(request):
+    creeaza_accesare(request)
+
+    if request.method == "POST":
+        formular = FormContact(request.POST, request.FILES)
+        if formular.is_valid():
+            d = formular.cleaned_data
+            date_mesaj = formular.pregateste_date()
+
+            # imaginile incarcate (cele necompletate nu intra in lista)
+            imagini = []
+            for camp in ["imagine1", "imagine2", "imagine3"]:
+                if d.get(camp):
+                    imagini.append(d[camp])
+
+            ip = request.META.get("REMOTE_ADDR", "")
+            cale = servicii.salveaza_mesaj(d["departament"], date_mesaj, imagini, ip)
+
+            messages.success(request, "Mesajul tau a fost trimis catre departamentul „" + d["departament"].nume + "”. "
+                                    "Codul cererii tale este " + d["cod_cerere"] + ".")
+            if date_mesaj["urgent"]:
+                messages.info(request, "Cererea ta a fost marcata ca urgenta, pentru ca ai ales numarul minim de zile de asteptare.")
+            if settings.DEBUG:
+                nume_folder = os.path.basename(os.path.dirname(cale))
+                messages.debug(request, "Mesaj salvat in fisierul " + nume_folder + "/" + os.path.basename(cale) + ".")
+
+            # Post/Redirect/Get: dupa salvare redirectionez, ca la Refresh sa nu se retrimita mesajul
+            return redirect("contact")
+
+        messages.error(request, "Formularul contine erori. Verifica mesajele afisate sub campuri.")
+    else:
+        formular = FormContact()
+
+    return render(request, "aplicatie_MagazinHaine/contact.html", {"formular": formular})
+
+def departamente_tip(request, id_tip):
+    """Raspuns JSON cu departamentele care pot primi un tip de mesaj. Il cheama JavaScript cand se schimba tipul."""
+    lista = []
+    for departament in Departament.objects.filter(tipuri_mesaj__pk=id_tip).order_by("nume"):
+        lista.append({"id": departament.pk, "nume": departament.nume})
+    return JsonResponse({"departamente": lista})
+
+
+# ---------------- /mesaje?departament=<slug>&an=2026[&luna=11[&zi=17]] ----------------
+PICTOGRAME_TIPURI = {"reclamatie": "⚠", "intrebare": "?", "review": "★", "cerere": "✉", "programare": "📅"}
+
+def citeste_numar(request, nume_parametru, minim, maxim):
+    """Valoarea numerica a unui parametru din URL. Daca parametrul lipseste intoarce None.
+    Daca nu e numar sau e in afara limitelor, ridica ValueError."""
+    text = request.GET.get(nume_parametru, "").strip()
+    if text == "":
+        return None
+    numar = int(text)   # daca textul nu e numar, int() ridica ValueError
+    if numar < minim or numar > maxim:
+        raise ValueError("in afara limitelor")
+    return numar
+
+def campuri_pentru_afisare(continut):
+    """Din dictionarul citit din JSON fac o lista de perechi (eticheta, valoare), pentru orice campuri ar avea."""
+    lista = []
+    for cheie in continut:
+        valoare = continut[cheie]
+
+        if valoare is True:
+            valoare = "Da"
+        elif valoare is False:
+            valoare = "Nu"
+        elif isinstance(valoare, list):
+            valoare = ", ".join(valoare)   # lista de imagini
+        if valoare == "" or valoare is None:
+            valoare = "—"
+
+        eticheta = cheie.replace("_", " ").capitalize()   # "cod_cerere" => "Cod cerere"
+        if cheie == "mesaj":
+            valoare = mark_safe(valoare)   # mesajul e deja HTML, iar textul din el a fost escapat la salvare
+        lista.append((eticheta, valoare))
+    return lista
+
+
+def mesaje(request):
+    creeaza_accesare(request)
+
+    departamente = list(Departament.objects.order_by("nume"))
+    lista_departamente = []
+    for departament in departamente:
+        lista_departamente.append((slugify(departament.nume), departament.nume))
+    context = {"departamente": lista_departamente, "mesaje": None}
+
+    slug = request.GET.get("departament", "")
+    if slug != "":
+        # caut departamentul cerut in URL
+        departament = None
+        for d in departamente:
+            if slugify(d.nume) == slug:
+                departament = d
+
+        try:
+            an = citeste_numar(request, "an", 1970, 2200)
+            luna = citeste_numar(request, "luna", 1, 12)
+            zi = citeste_numar(request, "zi", 1, 31)
+            if departament is None:
+                raise ValueError("departament inexistent")
+            if an is None:
+                raise ValueError("anul lipseste")
+            if luna is None and zi is not None:
+                raise ValueError("ziua se da doar impreuna cu luna")
+            if zi is not None:
+                date(an, luna, zi)   # ridica ValueError daca data nu exista (de ex. 31 februarie)
+        except ValueError:
+            messages.error(request, "Parametri invalizi. Foloseste: departament (existent), an (obligatoriu), "
+                                    "luna (1-12) si zi (doar impreuna cu luna).")
+        else:
+            gasite = []
+            for nume_fisier, continut in servicii.citeste_mesaje(departament, an, luna, zi):
+                slug_tip = slugify(continut.get("tip_mesaj", ""))
+                gasite.append({
+                    "fisier": nume_fisier,
+                    "continut": continut,
+                    "campuri": campuri_pentru_afisare(continut),
+                    "urgent": bool(continut.get("urgent")),
+                    "slug_tip": slug_tip,
+                    "pictograma": PICTOGRAME_TIPURI.get(slug_tip, "•"),
+                })
+            context["mesaje"] = gasite
+            context["departament"] = departament
+            context["an"] = an
+            context["luna"] = luna
+            context["zi"] = zi
+
+    # valorile din URL, ca sa ramana completate in formular
+    context["slug"] = slug
+    context["an_param"] = request.GET.get("an", "")
+    context["luna_param"] = request.GET.get("luna", "")
+    context["zi_param"] = request.GET.get("zi", "")
+    return render(request, "aplicatie_MagazinHaine/mesaje.html", context)
+
+
+def produs(request, id_produs):
+    creeaza_accesare(request)
+    try:
+        p = Produs.objects.select_related("categorie", "brand").get(pk=id_produs)
+    except Produs.DoesNotExist:
+        return pagina_eroare(request, "Produs inexistent", f"Nu exista niciun produs cu numarul {id_produs}.")
+    similare = (   # K produse aleatoare din aceeasi categorie, fara produsul curent
+        Produs.objects.filter(categorie=p.categorie)
+        .exclude(pk=p.pk)
+        .order_by("?")[:settings.NR_PRODUSE_SIMILARE]
     )
+    cale_produse = reverse("produse")
+    p.taguri_linkuri = [(t, f"{cale_produse}?{urlencode({'tag': t})}") for t in p.taguri]
+    return render(request, "aplicatie_MagazinHaine/produs.html", {
+        "p": p, "similare": similare, "materiale": ", ".join(p.materiale),
+    })
 
 
 
@@ -310,3 +690,35 @@ def contact_view(request):
     return render(request, 'aplicatie_exemplu/contact.html', {'form': form})
 
 
+#Send email
+from django.core.mail import send_mail
+
+def trimite_email():
+    send_mail(
+        subject='Salutare!',
+        message='Salut. Ce mai faci?',
+        html_message='<h1>Salut</h1><p>Ce mai faci?</p>',
+        from_email='djangoproiectadmin@gmail.com',
+        recipient_list=['djangoproiectadmin@gmail.com'],
+        fail_silently=False,
+    ) 
+    
+    
+    
+    
+
+
+
+
+
+
+
+
+
+from django.contrib.auth.models import Group, Permission, User
+def permisiuni_utilizator(request):
+    utiliz = User.objects.get(username='radu')
+    if utiliz.has_perm('aplicatie_MagazinHaine.change_ambalaj'):
+        return HttpResponse("<p>Are Permisiune<p>")
+    else:
+        return HttpResponse("<p>Nu are permisiune<p>")

@@ -1,0 +1,61 @@
+/* ===== antetul categoriei ===== */
+.antet-categorie { display: flex; align-items: center; gap: 1rem; padding: 1rem; border-radius: 12px; color: #fff; background: linear-gradient(135deg, var(--culoare, #888), color-mix(in srgb, var(--culoare, #888) 50%, black)); }
+.antet-categorie h2 { margin: 0; } .icon-mare { font-size: 3rem; }
+
+/* ===== formularul de filtrare (Lab 5, Task 2) ===== */
+/* Formularul este intr-un <details>: sta inchis si ocupa un singur rand, iar la click pe titlu se deschide. */
+.filtre { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.1); margin: 1rem 0; }
+.filtre summary { padding: .6rem 1rem; font-weight: bold; cursor: pointer; }
+.formular-filtre { padding: 0 1rem 1rem; }
+
+/* campurile sunt mici si stau cate 5-6 pe rand */
+.grila-filtre { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .4rem .7rem; }
+.camp { display: flex; flex-direction: column; }
+.camp label { font-weight: bold; font-size: .8rem; margin-bottom: .1rem; }
+.camp input, .camp select, .camp textarea { padding: .25rem .4rem; border: 1px solid #94a3b8; border-radius: 6px; font: inherit; font-size: .85rem; }
+.camp small { color: #64748b; font-size: .75rem; margin-top: .1rem; }
+.camp.cu-eroare input, .camp.cu-eroare select, .camp.cu-eroare textarea { border-color: #dc2626; background: #fef2f2; }
+.eroare { color: #b91c1c; font-size: .8rem; margin: .1rem 0 0; }
+.butoane-filtre { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .8rem; }
+.buton-principal, .buton-secundar { display: inline-block; padding: .4rem 1rem; border: 0; border-radius: 8px; font: inherit; font-size: .9rem; cursor: pointer; text-decoration: none; }
+.buton-principal { background: #1e3a8a; color: #fff; } .buton-secundar { background: #e2e8f0; color: #0f172a; }
+.buton-principal:disabled { background: #94a3b8; cursor: not-allowed; }
+.nota { color: #64748b; font-style: italic; font-size: .85rem; }
+#zona-dinamica.se-incarca { opacity: .5; pointer-events: none; transition: opacity .15s; }
+
+/* ===== sortare si taguri ===== */
+.unelte { font-size: .9rem; }
+.unelte p { margin: .4rem 0; } .coloana { margin-right: .8rem; white-space: nowrap; } .coloana.activa { font-weight: bold; }
+.coloana a { text-decoration: none; padding: 0 .15rem; } .coloana a.curent { background: #fde68a; border-radius: 4px; }
+.tag { display: inline-block; margin: 0 .3rem .3rem 0; padding: .05rem .5rem; border: 1px solid #cbd5e1; border-radius: 999px; color: #475569; text-decoration: none; font-size: .78rem; }
+.tag:hover { background: #e2e8f0; }
+.buton-tag { display: inline-block; margin-right: .4rem; padding: .2rem .6rem; background: #1e3a8a; color: #fff; border-radius: 999px; text-decoration: none; }
+.interval { font-style: italic; font-size: .9rem; color: #475569; }
+.paginare { display: flex; justify-content: space-between; align-items: center; margin: .8rem 0; font-size: .9rem; } .paginare .inactiv { color: #999; }
+
+/* ===== grila de produse ===== */
+.grila-produse { display: grid; gap: 1.2rem; margin: 1rem 0; }
+/* numarul de coloane vine din clasa pusa in template: coloane-1, coloane-2 sau coloane-3 */
+.coloane-1 { grid-template-columns: 1fr; }
+.coloane-2 { grid-template-columns: 1fr 1fr; }
+.coloane-3 { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 800px) { .coloane-3 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .grila-produse { grid-template-columns: 1fr; } }   /* pe telefon: o singura coloana */
+
+/* ===== cardul unui produs ===== */
+.card-produs { position: relative; display: flex; flex-direction: column; background: #fff; border-radius: 12px; overflow: hidden;
+            border-top: 4px solid var(--culoare, #888); box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+.card-produs:hover { box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+.zona-poza { position: relative; }
+.poza-produs { display: block; width: 100%; height: 170px; object-fit: cover; background: #e2e8f0; }
+.corp-card { display: flex; flex-direction: column; gap: .3rem; padding: .8rem 1rem 1rem; flex: 1; }
+.card-produs h3 { margin: 0; font-size: 1.05rem; } .card-produs h3 a { color: inherit; text-decoration: none; }
+.card-produs h3 a:hover { text-decoration: underline; }
+.meta { margin: 0; color: #64748b; font-size: .85rem; }
+.pret-stoc { display: flex; justify-content: space-between; align-items: baseline; margin: .3rem 0 0; }
+.pret { font-size: 1.25rem; font-weight: bold; color: #0f172a; }
+.stoc { font-size: .8rem; color: #64748b; }
+.taguri { margin: .2rem 0 0; }
+.eticheta-categorie { align-self: flex-start; padding: .1rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: bold; background: var(--culoare, #888); color: #fff; text-decoration: none; }
+.stoc-limitat { border-top-color: #dc2626; }
+.insigna-stoc { position: absolute; top: 10px; left: 10px; z-index: 1; background: #dc2626; color: #fff; padding: .1rem .5rem; border-radius: 6px; font-size: .75rem; font-weight: bold; }

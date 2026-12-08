@@ -1,0 +1,19 @@
+{% load static %}
+<article class="card-produs {% if p.stoc_limitat %}stoc-limitat{% endif %}" style="--culoare: {{ p.categorie.culoare }};">
+    <div class="zona-poza">
+        {% if p.stoc_limitat %}<span class="insigna-stoc">Stoc limitat</span>{% endif %}
+        <a href="{{ p.get_absolute_url }}">
+            <img class="poza-produs" src="{% if p.imagine %}{{ p.imagine.url }}{% else %}{% static 'imagini/indisponibil.png' %}{% endif %}" alt="{{ p.nume }}">
+        </a>
+    </div>
+    <div class="corp-card">
+        {% with c=p.categorie %}{% include "aplicatie_MagazinHaine/_eticheta_categorie.html" %}{% endwith %}
+        <h3><a href="{{ p.get_absolute_url }}">{{ p.nume }}</a></h3>
+        <p class="meta">{{ p.brand.nume }} &middot; {{ p.get_gen_display }}</p>
+        <p class="pret-stoc">
+            <span class="pret">{{ p.pret }} lei</span>
+            <span class="stoc">Stoc: {{ p.stoc }} buc.</span>
+        </p>
+        {% include "aplicatie_MagazinHaine/_taguri.html" %}
+    </div>
+</article>

@@ -1,0 +1,77 @@
+/* Lab 5, Task 1: mesajele din framework-ul messages.
+    Fiecare tip de mesaj (debug, info, success, warning, error) are propriul stil.
+    Django pune pe fiecare mesaj clasa "mesaj-<tipul>", de exemplu "mesaj-success". */
+
+.mesaje-container {
+    max-width: 760px;
+    margin: 1rem auto;
+}
+
+/* stilul comun tuturor mesajelor */
+.mesaj {
+    position: relative;
+    padding: 0.8rem 2.5rem 0.8rem 1rem;
+    margin-bottom: 0.6rem;
+    border-radius: 8px;
+}
+
+/* butonul × din dreapta */
+.mesaj-inchide {
+    position: absolute;
+    right: 0.6rem;
+    top: 0.3rem;
+    background: none;
+    border: 0;
+    font-size: 1.4rem;
+    cursor: pointer;
+    color: inherit;
+}
+
+/* debug: fundal inchis si font de consola, ca un mesaj pentru programatori */
+.mesaj-debug {
+    background: #1e293b;
+    color: #94a3b8;
+    font-family: Consolas, monospace;
+    font-size: 0.85rem;
+    border: 1px dashed #64748b;
+}
+
+/* info: albastru, cu bara groasa in stanga */
+.mesaj-info {
+    background: #dbeafe;
+    color: #1e3a8a;
+    border-left: 6px solid #2563eb;
+}
+
+/* success: verde, cu bifa inaintea textului */
+.mesaj-success {
+    background: #dcfce7;
+    color: #14532d;
+    border: 2px solid #22c55e;
+}
+.mesaj-success::before {
+    content: "✓ ";
+    font-weight: bold;
+}
+
+/* warning: galben, cu chenar punctat si semnul ! */
+.mesaj-warning {
+    background: #fef9c3;
+    color: #713f12;
+    border: 2px dashed #eab308;
+}
+.mesaj-warning::before {
+    content: "! ";
+    font-weight: bold;
+}
+
+/* error: rosu, cu chenar gros si text ingrosat */
+.mesaj-error {
+    background: #fee2e2;
+    color: #7f1d1d;
+    border: 3px solid #dc2626;
+    font-weight: bold;
+}
+.mesaj-error::before {
+    content: "× ";
+}

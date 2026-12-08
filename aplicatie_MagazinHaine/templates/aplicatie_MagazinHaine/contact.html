@@ -1,0 +1,61 @@
+{% extends "aplicatie_MagazinHaine/baza.html" %}
+{% load static %}
+
+{% block titlu %}Contact | {{ firma.nume }}{% endblock %}
+{% block css_extra %}<link rel="stylesheet" href="{% static 'css/contact.css' %}">{% endblock %}
+
+{% block continut %}
+<section class="card-formular">
+    <h2>Contact</h2>
+    <form id="formular-contact" method="post" enctype="multipart/form-data" novalidate
+          data-url-departamente="{% url 'departamente_tip' 0 %}">
+        {% csrf_token %}
+        {% for eroare in formular.non_field_errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+        {{ formular.cod_cerere }}
+        {% for eroare in formular.cod_cerere.errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+
+        <div class="rand">
+            {% with c=formular.nume %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}
+            {% with c=formular.prenume %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}
+        </div>
+
+        <div class="rand">
+            <div class="camp {% if formular.cnp.errors %}cu-eroare{% endif %}">
+                {{ formular.cnp.label_tag }}
+                <div class="cu-contor">
+                    {{ formular.cnp }}
+                    <span id="contor-cnp" class="contor">0/13 cifre</span>
+                </div>
+                {% for eroare in formular.cnp.errors %}<span class="eroare">{{ eroare }}</span>{% endfor %}
+            </div>
+        </div>
+
+        <div class="rand">{% with c=formular.data_nasterii %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}</div>
+        <div class="rand">
+            {% with c=formular.email %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}
+            {% with c=formular.confirmare_email %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}
+        </div>
+        <div class="rand">{% with c=formular.telefon %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}</div>
+        <div class="rand">{% with c=formular.tip_mesaj %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}</div>
+        <div class="rand">{% with c=formular.departament %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}</div>
+        <div class="rand">{% with c=formular.subiect %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}</div>
+        <div class="rand">{% with c=formular.zile_asteptare %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}</div>
+        <div class="rand">{% with c=formular.mesaj %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}</div>
+
+        <div class="rand imagini">
+            {% with c=formular.imagine1 %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}
+            {% with c=formular.imagine2 %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}
+            {% with c=formular.imagine3 %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}
+            <p id="mesaj-max-imagini" class="mesaj-info-local" hidden>Ai atins numarul maxim de imagini (3).</p>
+        </div>
+
+        <div class="rand">{% with c=formular.gdpr %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endwith %}</div>
+
+        <div class="butoane-filtre">
+            <button type="submit" id="buton-trimite" class="buton-principal">Trimite mesajul</button>
+            <button type="reset" id="buton-resetare" class="buton-secundar">Reseteaza</button>
+        </div>
+    </form>
+</section>
+<script src="{% static 'js/contact.js' %}"></script>
+{% endblock %}

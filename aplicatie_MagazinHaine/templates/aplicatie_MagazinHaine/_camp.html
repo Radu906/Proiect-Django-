@@ -1,0 +1,7 @@
+{# un camp de formular: eticheta, controlul, textul de ajutor si erorile #}
+<div class="camp {% if c.errors %}cu-eroare{% endif %}">
+    {{ c.label_tag }}
+    {{ c }}
+    {% if c.help_text %}<small>{{ c.help_text|safe }}</small>{% endif %}
+    {% for eroare in c.errors %}<span class="eroare">{{ eroare }}</span>{% endfor %}
+</div>

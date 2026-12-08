@@ -1,0 +1,9 @@
+{% extends "aplicatie_MagazinHaine/baza.html" %}
+{% block titlu %}{{ titlu }} | {{ firma.nume }}{% endblock %}
+{% block continut %}
+<section style="text-align:center; padding:3rem 1rem;">
+    <h2>{{ titlu }}</h2>
+    <p>{{ mesaj }}</p>
+    <p><a href="{% url 'produse' %}">&laquo; Inapoi la produse</a></p>
+</section>
+{% endblock %}

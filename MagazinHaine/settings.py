@@ -58,7 +58,7 @@ ROOT_URLCONF = 'MagazinHaine.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [os.path.join(BASE_DIR,'templates')],
+        'DIRS': [BASE_DIR / "templates"],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -66,6 +66,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'aplicatie_MagazinHaine.context_processors.date_firma',
+                "aplicatie_MagazinHaine.context_processors.categorii_meniu",
             ],
         },
     },
@@ -88,8 +89,12 @@ DATABASES = {
     }
 }
 
-MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+
+STOC_MIN = 5               # sub aceasta valoare produsul e „stoc limitat”
+PROD_PER_PAG = 6           # produse pe pagina
+NR_PRODUSE_SIMILARE = 3    # K pentru „Produse din aceeasi categorie”
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
@@ -113,7 +118,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'ro'
+# AUTH_USER_MODEL = "aplicatie_MagazinHaine.Utilizator"   # inainte de prima migrare
+LOGIN_URL = "autentificare"
 
 TIME_ZONE = 'UTC'
 
@@ -132,10 +139,19 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
 MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": "smtp.gmail.com",
+            "port": 587,
+            "username": "djangoproiectadmin@gmail.com",
+            "password": "hcpdciqaldgbdnkm",
+            "use_tls": True,
+        },
     },
 }
+
+DEFAULT_FROM_EMAIL = "Da-Boss <djangoproiectadmin@gmail.com>"  
 
 DATE_FIRMA = {
     "nume": "Magazin Haine",
@@ -160,3 +176,9 @@ MESSAGE_TAGS = {
     message_constants.WARNING: 'warning',
     message_constants.ERROR: 'fail',
 }
+
+from django.contrib import messages
+MESSAGE_LEVEL = messages.DEBUG      
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+PROD_PER_PAG = 6

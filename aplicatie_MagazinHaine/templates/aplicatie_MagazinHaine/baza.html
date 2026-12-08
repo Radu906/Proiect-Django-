@@ -6,7 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block titlu %}Magazin de haine{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/nav.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     {% block css_extra %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'css/mesaje.css' %}">
 </head>
 <body>
 
@@ -43,6 +45,18 @@
                     <li><a href="{% url 'istoric' %}">Istoric</a></li>
                 </ul>
             </li>
+            
+            <li>
+                <span tabindex="0">Categorii</span>
+                <ul class="submeniu">
+                    {% for c in categorii_meniu %}
+                    <li><a href="{{ c.get_absolute_url }}">{{ c.nume }}</a></li>
+                    {% empty %}
+                    <li><span>Nicio categorie inca</span></li>
+                    {% endfor %}
+                </ul>
+            </li>
+
             <li><a href="{% url 'contact' %}">Contact</a></li>
             <li>
                 <span tabindex="0">Server</span>
@@ -56,6 +70,14 @@
 </header>
 
 <main>
+    <div id="mesaje" class="mesaje-container">
+    {% for m in messages %}
+        <div class="mesaj mesaj-{{ m.level_tag }}" role="alert">
+            <span class="mesaj-text">{{ m }}</span>
+            <button type="button" class="mesaj-inchide" onclick="this.parentElement.remove()" aria-label="Inchide">&times;</button>
+        </div>
+    {% endfor %}
+    </div>
     {% block continut %}{% endblock %}
 </main>
 

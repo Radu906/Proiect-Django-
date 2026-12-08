@@ -1,0 +1,44 @@
+{% extends "aplicatie_MagazinHaine/baza.html" %}
+{% load static %}
+
+{% block titlu %}Mesaje nerezolvate | {{ firma.nume }}{% endblock %}
+{% block css_extra %}<link rel="stylesheet" href="{% static 'css/contact.css' %}">{% endblock %}
+
+{% block continut %}
+<section class="card-formular lat">
+    <h2>Mesaje nerezolvate</h2>
+    <form method="get" action="{% url 'mesaje' %}" class="formular-mesaje">
+        <label>Departament
+            <select name="departament">
+                {% for slug_d, nume_d in departamente %}<option value="{{ slug_d }}" {% if slug_d == slug %}selected{% endif %}>{{ nume_d }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>An <input type="number" name="an" value="{{ an_param }}" min="1970" max="2200" required></label>
+        <label>Luna <input type="number" name="luna" value="{{ luna_param }}" min="1" max="12"></label>
+        <label>Ziua <input type="number" name="zi" value="{{ zi_param }}" min="1" max="31"></label>
+        <button type="submit" class="buton-principal">Arata mesajele</button>
+    </form>
+    <p class="nota">Exemple: <code>/mesaje?departament=comenzi&amp;an=2026</code>, <code>...&amp;luna=11</code>, <code>...&amp;luna=11&amp;zi=17</code></p>
+</section>
+
+{% if mesaje is not None %}
+<section class="lista-mesaje">
+    <h3>{{ departament.nume }} &ndash; {{ an }}{% if luna %}/{{ luna }}{% endif %}{% if zi %}/{{ zi }}{% endif %}: {{ mesaje|length }} mesaje</h3>
+    {% for m in mesaje %}
+    <article class="mesaj-salvat {% if m.urgent %}urgent{% endif %}" style="--culoare: {{ m.culoare }};">
+        <header>
+            <span class="pictograma">{{ m.pictograma }}</span>
+            <b>{{ m.continut.tip_mesaj|default:"mesaj" }}</b>
+            {% if m.urgent %}<span class="eticheta-urgent">URGENT</span>{% endif %}
+            <small>{{ m.fisier }}</small>
+        </header>
+        <dl>
+            {% for eticheta, valoare in m.campuri %}<dt>{{ eticheta }}</dt><dd>{{ valoare }}</dd>{% endfor %}
+        </dl>
+    </article>
+    {% empty %}
+    <p class="interval">Nu exista mesaje pentru departamentul si data alese.</p>
+    {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

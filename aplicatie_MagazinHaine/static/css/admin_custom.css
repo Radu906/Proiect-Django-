@@ -1,0 +1,43 @@
+/* Variabilele de culoare ale admin-ului Django (tema deschisa) */
+:root,
+html[data-theme="light"] {
+    --body-bg: #eef2f7;            /* background-ul paginii */
+    --header-bg: #1e3a8a;          /* bara de sus */
+    --header-color: #fde68a;
+    --header-branding-color: #ffffff;
+    --breadcrumbs-bg: #0f172a;     /* bara „breadcrumbs" (calea paginii) */
+    --breadcrumbs-fg: #cbd5e1;
+    --breadcrumbs-link-fg: #ffffff;
+    --selected-row: #fde68a;       /* randul selectat din liste */
+    --sidebar-bg: #dbeafe;         /* meniul din stanga */
+}
+
+/* In tema inchisa pastram contrastul */
+html[data-theme="dark"] {
+    --header-bg: #1e3a8a;
+    --breadcrumbs-bg: #020617;
+    --selected-row: #78350f;
+    --sidebar-bg: var(--darkened-bg);
+}
+@media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] {
+        --header-bg: #1e3a8a;
+        --breadcrumbs-bg: #020617;
+        --selected-row: #78350f;
+        --sidebar-bg: var(--darkened-bg);
+    }
+}
+
+body { background-color: var(--body-bg); }
+
+/* background-ul meniului (bara laterala cu modelele) */
+#nav-sidebar { background-color: var(--sidebar-bg); }
+
+/* sigla din header */
+.logo-admin {
+    height: 34px;
+    width: 34px;
+    vertical-align: middle;
+    margin-right: 8px;
+    border-radius: 6px;
+}

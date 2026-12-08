@@ -1,0 +1,8 @@
+<a class="eticheta-categorie" href="{{ c.get_absolute_url }}" style="--culoare: {{ c.culoare }};">
+    {% if c.sigla %}
+        <img src="{{ c.sigla.url }}" alt="" class="sigla-categorie">
+    {% elif c.icon %}
+        <i class="{{ c.icon }}"></i>
+    {% endif %}
+    {{ c.nume }}
+</a>

@@ -12,4 +12,9 @@ urlpatterns = [
     path("contact", views.contact, name="contact"),
     path("cos_virtual", views.cos_virtual, name="cos_virtual"),
     re_path(r"^accesare(?P<id_accesare>\d+)$", views.detalii_accesare, name="accesare"),
+    path("produs/<int:id_produs>", views.produs, name="produs"),
+    path("categorii/<str:nume_categorie>", views.categorie, name="categorie"),
+    path("contact/departamente/<int:id_tip>", views.departamente_tip, name="departamente_tip"),
+    path("mesaje", views.mesaje, name="mesaje"),
+    path("permisiuni",views.permisiuni_utilizator,name="permsiuni")
 ]

@@ -1,0 +1,5 @@
+<div class="paginare">
+    {% if url_anterioara %}<a class="lnk-ajax" href="{{ url_anterioara }}">&laquo; Pagina anterioara</a>{% else %}<span class="inactiv">&laquo; Pagina anterioara</span>{% endif %}
+    <span>pagina {{ pagina.number }} din {{ paginator.num_pages }}</span>
+    {% if url_urmatoare %}<a class="lnk-ajax" href="{{ url_urmatoare }}">Pagina urmatoare &raquo;</a>{% else %}<span class="inactiv">Pagina urmatoare &raquo;</span>{% endif %}
+</div>

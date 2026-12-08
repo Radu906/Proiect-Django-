@@ -1,21 +1,83 @@
-<!DOCTYPE html>
-<html lang="ro">
-    <head>
-        <title>Titlu</title>
-    </head>
-    <body>
-        <h1>Afisaj</h1>
-        <span>
-            Pagina {{ pagina.number }} din {{ pagina.paginator.num_pages }}.
-        </span>
-        {% for prod in pagina.object_list %}
-            <p>{{prod}}</p>
+{% extends "aplicatie_MagazinHaine/baza.html" %}
+{% load static %}
+
+{% block titlu %}{% if categorie %}{{ categorie.nume }}{% else %}Produse{% endif %} | {{ firma.nume }}{% endblock %}
+{% block css_extra %}<link rel="stylesheet" href="{% static 'css/produse.css' %}">{% endblock %}
+
+{% block continut %}
+<div id="zona-dinamica">
+
+{% if categorie %}
+<section class="antet-categorie" style="--culoare: {{ categorie.culoare }};">
+    {% if categorie.icon %}<i class="{{ categorie.icon }} icon-mare"></i>{% endif %}
+    <div>
+        <h2>{{ categorie.nume }}</h2>
+        {% if categorie.descriere %}<p>{{ categorie.descriere }}</p>{% endif %}
+    </div>
+</section>
+{% else %}
+<h2>Toate produsele</h2>
+{% endif %}
+
+{# <details> = zona pliabila: se deschide la click pe titlu, iar daca formularul are erori ramane deschis #}
+<details class="filtre" {% if formular.errors %}open{% endif %}>
+<summary>Filtreaza produsele</summary>
+    <form id="formular-filtre" class="formular-filtre" method="get" action="{{ request.path }}" novalidate>
+
+        {% for nume, valoare in parametri_pastrati %}<input type="hidden" name="{{ nume }}" value="{{ valoare }}">{% endfor %}
+        {% for eroare in formular.non_field_errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+        <div class="grila-filtre">
+            {% for c in formular %}
+                {% if c.is_hidden %}
+                    {{ c }}
+                    {% for eroare in c.errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+                {% else %}
+                    {% include "aplicatie_MagazinHaine/_camp.html" %}
+                {% endif %}
+            {% endfor %}
+        </div>
+        {% if categorie %}<p class="nota">Categorie fixata pe aceasta pagina: <b>{{ categorie.nume }}</b></p>{% endif %}
+        <div class="butoane-filtre">
+            <button type="submit" class="buton-principal">Filtreaza</button>
+            <button type="button" id="buton-reset" class="buton-secundar" data-url="{{ url_reset }}">Reseteaza filtrele</button>
+        </div>
+    </form>
+</details>
+
+<section class="unelte">
+    <p class="sortare">Sorteaza dupa:
+        {% for cheie, eticheta, url_a, url_d in linkuri_sortare %}
+            <span class="coloana {% if cheie == col %}activa{% endif %}">
+                {{ eticheta }}
+                <a class="lnk-ajax {% if cheie == col and sort == 'a' %}curent{% endif %}" href="{{ url_a }}" title="crescator">&uarr;</a>
+                <a class="lnk-ajax {% if cheie == col and sort == 'd' %}curent{% endif %}" href="{{ url_d }}" title="descrescator">&darr;</a>
+            </span>
         {% endfor %}
-        {% if pagina.has_previous %}
-            <a href="?pagina={{ pagina.previous_page_number }}">« Anterior</a>
-        {% endif %}
-        {% if pagina.has_next %}
-            <a href="?pagina={{ pagina.next_page_number }}">Următor »</a>
-        {% endif %}      
-    </body>
-</html>
+    </p>
+    {% if butoane_taguri %}
+    <p class="taguri-active">Taguri active:
+        {% for tag, url in butoane_taguri %}<a class="buton-tag lnk-ajax" href="{{ url }}" title="Elimina tagul">{{ tag }} <b>&times;</b></a>{% endfor %}
+        <a class="reseteaza lnk-ajax" href="{{ url_fara_taguri }}">elimina toate</a>
+    </p>
+    {% endif %}
+    {% if taguri_disponibile %}
+    <p class="taguri-disponibile">Filtreaza dupa tag:
+        {% for tag, url in taguri_disponibile %}<a class="tag lnk-ajax" href="{{ url }}">#{{ tag }}</a>{% endfor %}
+    </p>
+    {% endif %}
+</section>
+
+{% if paginator.count %}
+    <p class="interval">Se afiseaza produsele intre {{ pagina.start_index }} si {{ pagina.end_index }} din totalul de {{ paginator.count }} produse.</p>
+    {% include "aplicatie_MagazinHaine/_paginare.html" %}
+    <div class="grila-produse" style="--coloane: {{ coloane }};">
+        {% for p in pagina %}{% include "aplicatie_MagazinHaine/_card_produs.html" %}{% endfor %}
+    </div>
+    {% include "aplicatie_MagazinHaine/_paginare.html" %}
+{% else %}
+    <p class="interval fara-produse">Nu exista produse care sa corespunda criteriilor alese.</p>
+{% endif %}
+
+</div>
+<script src="{% static 'js/produse.js' %}"></script>
+{% endblock %}

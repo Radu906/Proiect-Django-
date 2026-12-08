@@ -1,0 +1,45 @@
+{% extends "aplicatie_MagazinHaine/baza.html" %}
+{% load static %}
+
+{% block titlu %}{{ p.nume }} | {{ firma.nume }}{% endblock %}
+{% block css_extra %}<link rel="stylesheet" href="{% static 'css/produse.css' %}">{% endblock %}
+
+{% block continut %}
+<article class="detaliu-produs" style="--culoare: {{ p.categorie.culoare }};">
+    <img class="poza-detaliu" src="{% if p.imagine %}{{ p.imagine.url }}{% else %}{% static 'imagini/indisponibil.png' %}{% endif %}" alt="{{ p.nume }}">
+    <div>
+        <h2>{{ p.nume }}</h2>
+        {% if p.stoc_limitat %}<span class="insigna-stoc"><i class="fa-solid fa-triangle-exclamation"></i> Stoc limitat: {{ p.stoc }} buc.</span>{% endif %}
+        {% with c=p.categorie %}{% include "aplicatie_MagazinHaine/_eticheta_categorie.html" %}{% endwith %}
+        <table class="tabel-detalii">
+            <tr><th>Pret</th><td>{{ p.pret }} lei</td></tr>
+            <tr><th>Brand</th><td>{{ p.brand.nume }} ({{ p.brand.tara_origine }})</td></tr>
+            <tr><th>Gen</th><td>{{ p.get_gen_display }}</td></tr>
+            <tr><th>Croiala</th><td>{{ p.get_croiala_display }}</td></tr>
+            <tr><th>Editie limitata</th><td>{{ p.editie_limitata|yesno:"Da,Nu" }}</td></tr>
+            <tr><th>Materiale</th><td>{{ materiale|default:"—" }}</td></tr>
+            <tr><th>Stoc</th><td>{{ p.stoc }} buc.</td></tr>
+            <tr><th>Adaugat la</th><td>{{ p.data_adaugare|date:"d.m.Y H:i" }}</td></tr>
+        </table>
+        {% if p.descriere %}<p>{{ p.descriere }}</p>{% endif %}
+        {% include "aplicatie_MagazinHaine/_taguri.html" %}
+    </div>
+</article>
+
+<section class="similare">
+    <h3>Produse din aceeasi categorie</h3>
+    {% if similare %}
+    <div class="grila-produse">
+        {% for s in similare %}
+        <a class="card-mic" href="{{ s.get_absolute_url }}" style="--culoare: {{ s.categorie.culoare }};">
+            <img src="{% if s.imagine %}{{ s.imagine.url }}{% else %}{% static 'imagini/indisponibil.png' %}{% endif %}" alt="{{ s.nume }}">
+            <span class="nume">{{ s.nume }}</span>
+            <span class="pret">{{ s.pret }} lei</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+        <p>Nu exista alte produse in aceasta categorie.</p>
+    {% endif %}
+</section>
+{% endblock %}
