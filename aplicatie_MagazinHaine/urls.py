@@ -16,5 +16,11 @@ urlpatterns = [
     path("categorii/<str:nume_categorie>", views.categorie, name="categorie"),
     path("contact/departamente/<int:id_tip>", views.departamente_tip, name="departamente_tip"),
     path("mesaje", views.mesaje, name="mesaje"),
-    path("permisiuni",views.permisiuni_utilizator,name="permsiuni")
+    path("permisiuni",views.permisiuni_utilizator,name="permsiuni"),
+    path("inregistrare", views.inregistrare, name="inregistrare"),
+    path("autentificare", views.autentificare, name="autentificare"),
+    path("deconectare", views.deconectare, name="deconectare"),
+    path("profil", views.profil, name="profil"),
+    path("schimba-parola", views.schimba_parola, name="schimba_parola"),
+    path("modifica-date", views.modifica_date, name="modifica_date"),
 ]

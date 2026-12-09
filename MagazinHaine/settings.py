@@ -119,7 +119,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
 LANGUAGE_CODE = 'ro'
-# AUTH_USER_MODEL = "aplicatie_MagazinHaine.Utilizator"   # inainte de prima migrare
+AUTH_USER_MODEL = "aplicatie_MagazinHaine.Utilizator"   
 LOGIN_URL = "autentificare"
 
 TIME_ZONE = 'UTC'

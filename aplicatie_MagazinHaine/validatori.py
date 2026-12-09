@@ -61,6 +61,48 @@ def formateaza_varsta(data_nasterii):
     return text_ani + " si " + text_luni
 
 
+# ------------------------------------------------------------------ Lab 6: telefon, cod postal, nume de loc
+def valideaza_telefon(telefon):
+    """Telefon romanesc: 0712345678 sau +40712345678. Spatiile, punctele si cratimele se ignora.
+    Intoarce numarul curarat (fara spatii)."""
+    curat = ""
+    for caracter in telefon:
+        if caracter != " " and caracter != "." and caracter != "-":
+            curat = curat + caracter
+
+    corect = False
+    if curat.startswith("+40") and len(curat) == 12 and curat[1:].isdigit():
+        corect = True
+    if curat.startswith("0") and len(curat) == 10 and curat.isdigit():
+        corect = True
+
+    if not corect:
+        raise ValidationError("Telefon invalid. Exemple: 0712345678 sau +40712345678.")
+    return curat
+
+
+def valideaza_cod_postal(cod):
+    """Codul postal are exact 6 cifre. Poate ramane gol."""
+    if cod == "":
+        return
+    if len(cod) != 6 or not cod.isdigit():
+        raise ValidationError("Codul postal trebuie sa aiba exact 6 cifre.")
+
+
+def valideaza_doar_litere(text):
+    """Pentru tara, judet, oras: doar litere, spatii și cratime (ex: Cluj-Napoca). Poate ramane gol."""
+    if text == "":
+        return
+    if not text[0].isalpha():
+        raise ValidationError("Trebuie sa inceapa cu o litera.")
+    for caracter in text:
+        if not caracter.isalpha() and caracter != " " and caracter != "-":
+            raise ValidationError("Poate contine doar litere, spatii si cratime.")
+
+
+
+
+
 # ------------------------------------------------------------------ nume si texte
 def incepe_cu_majuscula_si_litere(text):
     """Textul incepe cu litera mare si are doar litere, spatii si cratime."""
@@ -211,3 +253,5 @@ def valideaza_cod(cod):
 
     if control != litere_de_control(cod[0:10]):
         raise ValidationError(mesaj_eroare)
+    
+    

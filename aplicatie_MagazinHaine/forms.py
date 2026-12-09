@@ -13,9 +13,10 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db.models import Q
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from . import validatori
-from .models import Brand, Categorie, Departament, Produs, TipMesaj
+from .models import Brand, Categorie, Departament, Produs, TipMesaj, Utilizator,Profil
 
 NR_COLOANE = [(1, "1 coloana"), (2, "2 coloane"), (3, "3 coloane")]
 # multiplii lui 6 sunt divizibili cu 1, 2 si 3 => grila nu are randuri incomplete
@@ -433,3 +434,162 @@ class FormContact(forms.Form):
             "urgent": urgent,
         }
         return date_mesaj
+    
+# ======================================================================
+# Laborator 6: formulare pentru utilizatori
+# ======================================================================
+# campurile din modelul Profil (sunt optionale)
+CAMPURI_PROFIL = ["tara", "judet", "oras", "strada", "cod_postal"]
+
+
+class FormCuProfil(forms.Form):
+    """Clasa de baza pentru formularul de inregistrare si cel de modificare a datelor.
+    Contine campurile din Profil si validarile care sunt la fel in ambele formulare."""
+    tara = forms.CharField(label="tara", max_length=50, required=False)
+    judet = forms.CharField(label="Judet", max_length=50, required=False)
+    oras = forms.CharField(label="Oras", max_length=50, required=False)
+    strada = forms.CharField(label="Strada si numarul", max_length=100, required=False)
+    cod_postal = forms.CharField(label="Cod postal", max_length=6, required=False, help_text="6 cifre.")
+
+    # ---------- validari pe cate un camp ----------
+    def clean_telefon(self):
+        return validatori.valideaza_telefon(self.cleaned_data["telefon"])
+
+    def clean_data_nasterii(self):
+        data = self.cleaned_data["data_nasterii"]
+        validatori.valideaza_major(data)   # aceeasi functie ca la formularul de contact (Lab 5)
+        return data
+
+    def clean_cod_postal(self):
+        cod = self.cleaned_data["cod_postal"].strip()
+        validatori.valideaza_cod_postal(cod)
+        return cod
+
+    def clean_tara(self):
+        tara = self.cleaned_data["tara"].strip()
+        validatori.valideaza_doar_litere(tara)
+        return tara
+
+    def clean_judet(self):
+        judet = self.cleaned_data["judet"].strip()
+        validatori.valideaza_doar_litere(judet)
+        return judet
+
+    def clean_oras(self):
+        oras = self.cleaned_data["oras"].strip()
+        validatori.valideaza_doar_litere(oras)
+        return oras
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip()
+        # caut alt cont cu acelasi e-mail (mare sau mic nu conteaza)
+        alte_conturi = Utilizator.objects.filter(email__iexact=email)
+        if self.instance.pk is not None:
+            # la modificarea datelor, contul meu are voie sa pastreze e-mailul lui
+            alte_conturi = alte_conturi.exclude(pk=self.instance.pk)
+        if alte_conturi.exists():
+            raise ValidationError("Exista deja un cont cu acest e-mail.")
+        return email
+
+    # ---------- ajutoare pentru template ----------
+    def campuri_principale(self):
+        """Campurile care nu sunt din Profil."""
+        lista = []
+        for nume in self.fields:
+            if nume not in CAMPURI_PROFIL:
+                lista.append(self[nume])
+        return lista
+
+    def campuri_profil(self):
+        lista = []
+        for nume in CAMPURI_PROFIL:
+            lista.append(self[nume])
+        return lista
+
+    # ---------- salvarea profilului ----------
+    def salveaza_profil(self, utilizator):
+        """Creeaza sau actualizeaza randul din Profil.
+        Daca utilizatorul nu a completat nimic si nu are deja profil, nu creez nimic."""
+        date_profil = {}
+        a_completat = False
+        for nume in CAMPURI_PROFIL:
+            valoare = self.cleaned_data.get(nume, "")
+            date_profil[nume] = valoare
+            if valoare != "":
+                a_completat = True
+
+        profil = Profil.objects.filter(utilizator=utilizator).first()
+        if profil is None and not a_completat:
+            return
+        if profil is None:
+            profil = Profil(utilizator=utilizator)
+        for nume in CAMPURI_PROFIL:
+            setattr(profil, nume, date_profil[nume])
+        profil.save()
+
+
+class FormInregistrare(FormCuProfil, UserCreationForm):
+    # ordinea campurilor in pagina
+    field_order = ["username", "first_name", "last_name", "email", "password1", "password2",
+                "tara", "judet", "oras", "strada", "cod_postal"]
+
+    class Meta(UserCreationForm.Meta):
+        model = Utilizator
+        fields = ["username", "first_name", "last_name", "email", "telefon", "data_nasterii"]
+        labels = {"username": "Nume utilizator", "first_name": "Prenume", "last_name": "Nume",
+                "email": "E-mail", "telefon": "Telefon", "data_nasterii": "Data nasterii"}
+        widgets = {"data_nasterii": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # in model aceste campuri sunt optionale (ca sa mearga createsuperuser), dar la inregistrare sunt obligatorii
+        for nume in ["first_name", "last_name", "email", "telefon", "data_nasterii"]:
+            self.fields[nume].required = True
+        self.fields["password1"].label = "Parola"
+        self.fields["password2"].label = "Confirma parola"
+
+    def save(self, commit=True):
+        utilizator = super().save(commit=commit)   # creeaza utilizatorul (parola se salveaza criptat)
+        if commit:
+            self.salveaza_profil(utilizator)
+        return utilizator
+
+
+class FormModificare(FormCuProfil, forms.ModelForm):
+    class Meta:
+        model = Utilizator
+        fields = ["first_name", "last_name", "email", "telefon", "data_nasterii"]
+        labels = {"first_name": "Prenume", "last_name": "Nume", "email": "E-mail", "telefon": "Telefon",
+                "data_nasterii": "Data nasterii"}
+        widgets = {"data_nasterii": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for nume in ["first_name", "last_name", "email", "telefon", "data_nasterii"]:
+            self.fields[nume].required = True
+
+        # daca utilizatorul are deja profil, valorile lui apar completate in formular
+        profil = Profil.objects.filter(utilizator=self.instance).first()
+        if profil is not None:
+            for nume in CAMPURI_PROFIL:
+                self.fields[nume].initial = getattr(profil, nume)
+
+    def save(self, commit=True):
+        utilizator = super().save(commit=commit)
+        if commit:
+            self.salveaza_profil(utilizator)
+        return utilizator
+
+
+class FormLogin(AuthenticationForm):
+    # campul in plus fata de formularul de login obisnuit
+    ramane_logat = forms.BooleanField(label="tine-ma conectat o zi", required=False)
+    error_messages = {
+        "invalid_login": "Nume de utilizator sau parola incorecte.",
+        "inactive": "Contul este dezactivat.",
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].label = "Nume utilizator"
+        self.fields["password"].label = "Parola"

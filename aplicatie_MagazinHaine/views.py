@@ -9,6 +9,14 @@ from django.shortcuts import render
 from django.urls import reverse
 from .models import Categorie, Produs
 
+
+from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+
 import os
 from datetime import date
 
@@ -24,8 +32,8 @@ from django.utils.safestring import mark_safe
 from django.utils.text import slugify
 
 from . import servicii
-from .forms import FormContact, FormFiltrare
-from .models import Categorie, Departament, Produs
+from .forms import CAMPURI_PROFIL, FormContact, FormFiltrare, FormInregistrare, FormLogin, FormModificare
+from .models import Categorie, Departament, Produs, Profil, Utilizator
 
 
 def index(request):
@@ -536,7 +544,17 @@ def contact(request):
 
         messages.error(request, "Formularul contine erori. Verifica mesajele afisate sub campuri.")
     else:
-        formular = FormContact()
+        # Lab 6: dacă utilizatorul e logat, completez eu ce știm deja despre el
+        valori_initiale = {}
+        if request.user.is_authenticated:
+            utilizator = request.user
+            valori_initiale["nume"] = utilizator.last_name
+            valori_initiale["prenume"] = utilizator.first_name
+            valori_initiale["email"] = utilizator.email
+            valori_initiale["confirmare_email"] = utilizator.email
+            valori_initiale["telefon"] = utilizator.telefon
+            valori_initiale["data_nasterii"] = utilizator.data_nasterii
+        formular = FormContact(initial=valori_initiale)
 
     return render(request, "aplicatie_MagazinHaine/contact.html", {"formular": formular})
 
@@ -703,16 +721,6 @@ def trimite_email():
         fail_silently=False,
     ) 
     
-    
-    
-    
-
-
-
-
-
-
-
 
 
 from django.contrib.auth.models import Group, Permission, User
@@ -722,3 +730,148 @@ def permisiuni_utilizator(request):
         return HttpResponse("<p>Are Permisiune<p>")
     else:
         return HttpResponse("<p>Nu are permisiune<p>")
+
+
+
+# ---------------------------------------------------------------------------
+# Laborator 6: inregistrare, autentificare, profil
+# ---------------------------------------------------------------------------
+UNA_ZI = 24 * 60 * 60   # o zi, in secunde
+
+
+def date_pentru_sesiune(utilizator):
+    """Dictionarul cu datele utilizatorului, care se pastreaza in sesiune.
+    In sesiune pot intra doar tipuri simple (text, numar, True/False, lista, dicționar),
+    de aceea data o transform în text."""
+    date_sesiune = {
+        "id": utilizator.pk,
+        "username": utilizator.username,
+        "prenume": utilizator.first_name,
+        "nume": utilizator.last_name,
+        "email": utilizator.email,
+        "telefon": utilizator.telefon,
+        "data_inregistrarii": utilizator.date_joined.strftime("%d.%m.%Y"),
+    }
+
+    if utilizator.data_nasterii is not None:
+        date_sesiune["data_nasterii"] = utilizator.data_nasterii.strftime("%d.%m.%Y")
+    else:
+        date_sesiune["data_nasterii"] = ""
+
+    # datele din Profil, daca utilizatorul a completat vreunele
+    profil = Profil.objects.filter(utilizator=utilizator).first()
+    if profil is None:
+        date_sesiune["profil"] = None
+    else:
+        date_sesiune["profil"] = {}
+        for camp in CAMPURI_PROFIL:
+            date_sesiune["profil"][camp] = getattr(profil, camp)
+
+    return date_sesiune
+
+
+def inregistrare(request):
+    creeaza_accesare(request)
+    if request.user.is_authenticated:
+        return redirect("profil")   # cine e deja logat nu mai are ce inregistra
+
+    if request.method == "POST":
+        formular = FormInregistrare(request.POST)
+        if formular.is_valid():
+            formular.save()   # creeaza utilizatorul si, doar daca s-a completat ceva, profilul
+            messages.success(request, "Cont creat cu succes. Te poți autentifica.")
+            return redirect("autentificare")
+    else:
+        formular = FormInregistrare()
+
+    return render(request, "aplicatie_MagazinHaine/formular.html", {
+        "titlu": "Înregistrare", "formular": formular, "text_buton": "Creează cont"})
+
+
+def autentificare(request):
+    creeaza_accesare(request)
+    if request.user.is_authenticated:
+        return redirect("profil")
+
+    if request.method == "POST":
+        formular = FormLogin(request, data=request.POST)
+        if formular.is_valid():
+            utilizator = formular.get_user()
+            login(request, utilizator)   # de acum utilizatorul este logat
+
+            # "Tine-ma conectat": sesiunea dureaza o zi, altfel se inchide odata cu browserul
+            if formular.cleaned_data["ramane_logat"]:
+                request.session.set_expiry(UNA_ZI)
+            else:
+                request.session.set_expiry(0)
+
+            # pastrez datele utilizatorului în sesiune, ca sa le afișez în pagina de profil
+            request.session["date_utilizator"] = date_pentru_sesiune(utilizator)
+
+            # Daca utilizatorul a fost trimis aici de @login_required, adresa paginii dorite e in ?next=...
+            # O folosesc doar daca e o adresa din site-ul meu, altfel cineva ar putea trimite utilizatorul pe alt site.
+            urmatoarea = request.GET.get("next", "")
+            if urmatoarea != "" and url_has_allowed_host_and_scheme(urmatoarea, allowed_hosts={request.get_host()}):
+                return redirect(urmatoarea)
+            return redirect("profil")
+    else:
+        formular = FormLogin(request)
+
+    return render(request, "aplicatie_MagazinHaine/formular.html", {
+        "titlu": "Autentificare", "formular": formular, "text_buton": "Autentifică-te",
+        "text_link": "Nu ai cont? Înregistrează-te", "url_link": reverse("inregistrare")})
+
+
+@require_POST   # deconectarea se face doar prin POST (buton într-un formular), nu printr-un simplu link
+def deconectare(request):
+    logout(request)   # sterge si datele din sesiune
+    messages.info(request, "Te-ai deconectat.")
+    return redirect("index")
+
+
+@login_required   # daca utilizatorul nu e logat, este trimis la LOGIN_URL
+def profil(request):
+    creeaza_accesare(request)
+    date = request.session.get("date_utilizator")
+    # daca sesiunea nu are datele (sesiune mai veche), le construiesc acum
+    if date is None or date["id"] != request.user.pk:
+        date = date_pentru_sesiune(request.user)
+        request.session["date_utilizator"] = date
+    return render(request, "aplicatie_MagazinHaine/profil.html", {"date": date})
+
+
+@login_required
+def schimba_parola(request):
+    creeaza_accesare(request)
+    if request.method == "POST":
+        formular = PasswordChangeForm(request.user, request.POST)
+        if formular.is_valid():
+            utilizator = formular.save()
+            # fara linia asta, schimbarea parolei ar deconecta utilizatorul
+            update_session_auth_hash(request, utilizator)
+            messages.success(request, "Parola a fost schimbată.")
+            return redirect("profil")
+    else:
+        formular = PasswordChangeForm(request.user)
+
+    return render(request, "aplicatie_MagazinHaine/formular.html", {
+        "titlu": "Schimba parola", "formular": formular, "text_buton": "Salveaza parola"})
+
+
+@login_required
+def modifica_date(request):
+    creeaza_accesare(request)
+    if request.method == "POST":
+        formular = FormModificare(request.POST, instance=request.user)
+        if formular.is_valid():
+            utilizator = formular.save()   # actualizeaza Utilizator si creeaza/actualizează Profil
+            # citesc utilizatorul din nou din baza de date, ca profilul nou creat sa fie văzut
+            utilizator = Utilizator.objects.get(pk=utilizator.pk)
+            request.session["date_utilizator"] = date_pentru_sesiune(utilizator)
+            messages.success(request, "Datele au fost actualizate.")
+            return redirect("profil")
+    else:
+        formular = FormModificare(instance=request.user)
+
+    return render(request, "aplicatie_MagazinHaine/formular.html", {
+        "titlu": "Modifica datele", "formular": formular, "text_buton": "Salveaza modificarile"})

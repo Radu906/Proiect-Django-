@@ -317,11 +317,136 @@ class TipMesaj(models.Model):
 
 class Departament(models.Model):
     nume = models.CharField(max_length=60, unique=True)
+    locatie = models.CharField(max_length=100, blank=True, db_default="")
     telefon = models.CharField(max_length=15, blank=True, db_default="")
     data_infiintare = models.DateField(null=True, blank=True)
+    # seful departamentului: un angajat (poate lipsi)
+    sef = models.ForeignKey("Angajat", on_delete=models.SET_NULL, null=True, blank=True,
+                            related_name="departamente_conduse")
     # tabelul de legatura (M:N) dintre tipurile de mesaje si departamente
     tipuri_mesaj = models.ManyToManyField(TipMesaj, related_name="departamente", blank=True)
     
 
     def __str__(self):
         return self.nume
+    
+    
+#Laborator 6
+class Utilizator(AbstractUser):
+    # AbstractUser are deja: username, first_name (prenume), last_name (nume), email,
+    # password (salvat criptat), is_staff, is_active, date_joined.
+    telefon = models.CharField(max_length=15, blank=True)
+    data_nasterii = models.DateField(null=True, blank=True)
+    class Meta:
+        verbose_name = "utilizator"
+        verbose_name_plural = "utilizatori"
+
+    def __str__(self):
+        return self.username
+
+
+class Profil(models.Model):
+    # Datele opționale ale utilizatorului. Daca nu le completeaza, nu se creează niciun rand aici.
+    # OneToOne = un utilizator are cel mult un profil
+    utilizator = models.OneToOneField(Utilizator, on_delete=models.CASCADE, related_name="profil")
+    tara = models.CharField(max_length=50, blank=True)
+    judet = models.CharField(max_length=50, blank=True)
+    oras = models.CharField(max_length=50, blank=True)
+    strada = models.CharField(max_length=100, blank=True)
+    cod_postal = models.CharField(max_length=6, blank=True)
+
+    class Meta:
+        verbose_name_plural = "profiluri"
+
+    def __str__(self):
+        return "Profil " + self.utilizator.username
+
+
+class Voucher(models.Model):
+    utilizator = models.ForeignKey(Utilizator, on_delete=models.CASCADE, null=True, blank=True, related_name="vouchere")
+    cod = models.CharField(max_length=20, unique=True)
+    reducere_procent = models.PositiveSmallIntegerField(help_text="Valoare între 1 și 100.")
+    data_expirare = models.DateField()
+    folosit = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(reducere_procent__gte=1, reducere_procent__lte=100),
+                                name="voucher_reducere_1_100"),
+        ]
+
+    def __str__(self):
+        return self.cod
+
+
+class Comanda(models.Model):
+    class Status(models.TextChoices):
+        IN_ASTEPTARE = "in_asteptare", "În așteptare"
+        IN_PROCESARE = "in_procesare", "În procesare"
+        LIVRATA = "livrata", "Livrată"
+        ANULATA = "anulata", "Anulată"
+
+    utilizator = models.ForeignKey(Utilizator, on_delete=models.PROTECT, related_name="comenzi")
+    voucher = models.OneToOneField(Voucher, on_delete=models.SET_NULL, null=True, blank=True, related_name="comanda")
+    data_inregistrare = models.DateTimeField(default=timezone.now)
+    prin_curier = models.BooleanField(default=True)
+    status = models.CharField(max_length=15, choices=Status.choices, default=Status.IN_ASTEPTARE)
+    adresa_livrare = models.CharField(max_length=200)
+    produse = models.ManyToManyField(Produs, through="ComandaProdus", related_name="comenzi")
+
+    class Meta:
+        ordering = ["-data_inregistrare"]
+
+    def __str__(self):
+        return "Comanda #" + str(self.pk) + " (" + str(self.utilizator) + ")"
+
+
+class ComandaProdus(models.Model):
+    # Tabelul asociativ comanda - produs: cate bucati si la ce pret (pretul de la momentul comenzii)
+    comanda = models.ForeignKey(Comanda, on_delete=models.CASCADE, related_name="linii")
+    produs = models.ForeignKey(Produs, on_delete=models.PROTECT, related_name="linii_comanda")
+    cantitate = models.PositiveIntegerField(default=1)
+    pret_unitar = models.DecimalField(max_digits=8, decimal_places=2)
+
+    class Meta:
+        verbose_name_plural = "produse din comenzi"
+        constraints = [
+            # acelasi produs nu poate aparea de doua ori in aceeasi comanda
+            models.UniqueConstraint(fields=["comanda", "produs"], name="comanda_produs_unic"),
+            models.CheckConstraint(condition=Q(cantitate__gt=0), name="comanda_cantitate_pozitiva"),
+        ]
+
+    def __str__(self):
+        return str(self.cantitate) + " x " + str(self.produs)
+
+
+class Angajat(models.Model):
+    utilizator = models.OneToOneField(Utilizator, on_delete=models.CASCADE, related_name="angajat")
+    departament = models.ForeignKey(Departament, on_delete=models.PROTECT, related_name="angajati")
+    functie = models.CharField(max_length=60)
+    salariu = models.DecimalField(max_digits=9, decimal_places=2)
+    data_angajare = models.DateField()
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=Q(salariu__gt=0), name="angajat_salariu_pozitiv")]
+
+    def __str__(self):
+        return str(self.utilizator) + " - " + self.functie
+
+
+class Review(models.Model):
+    utilizator = models.ForeignKey(Utilizator, on_delete=models.CASCADE, related_name="review_uri")
+    produs = models.ForeignKey(Produs, on_delete=models.CASCADE, related_name="review_uri")
+    rating = models.PositiveSmallIntegerField(help_text="Nota de la 1 la 5.")
+    text = models.TextField(null=True, blank=True)
+    data_review = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(rating__gte=1, rating__lte=5), name="review_rating_1_5"),
+            # un utilizator poate lasa un singur review pentru acelasi produs
+            models.UniqueConstraint(fields=["utilizator", "produs"], name="review_unic_per_produs"),
+        ]
+
+    def __str__(self):
+        return str(self.produs) + ": " + str(self.rating) + "/5"

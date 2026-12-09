@@ -1,0 +1,33 @@
+{% extends "aplicatie_MagazinHaine/baza.html" %}
+{% load static %}
+
+{% block titlu %}{{ titlu }} | {{ firma.nume }}{% endblock %}
+{% block css_extra %}<link rel="stylesheet" href="{% static 'css/contact.css' %}">{% endblock %}
+
+{% block continut %}
+{# Pagină folosită de mai multe formulare: înregistrare, autentificare, modificare date, schimbare parolă #}
+<section class="card-formular">
+    <h2>{{ titlu }}</h2>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% for eroare in formular.non_field_errors %}<p class="eroare">{{ eroare }}</p>{% endfor %}
+
+        {% if formular.campuri_principale %}
+            {# formularele cu date de profil: două grupuri de câmpuri #}
+            <fieldset>
+                <legend>Date cont</legend>
+                {% for c in formular.campuri_principale %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endfor %}
+            </fieldset>
+            <fieldset>
+                <legend>Date opționale (profil)</legend>
+                {% for c in formular.campuri_profil %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endfor %}
+            </fieldset>
+        {% else %}
+            {% for c in formular %}{% include "aplicatie_MagazinHaine/_camp.html" %}{% endfor %}
+        {% endif %}
+
+        <button type="submit" class="buton-principal">{{ text_buton }}</button>
+    </form>
+    {% if text_link %}<p class="link-extra"><a href="{{ url_link }}">{{ text_link }}</a></p>{% endif %}
+</section>
+{% endblock %}

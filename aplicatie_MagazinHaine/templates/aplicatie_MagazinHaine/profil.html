@@ -1,0 +1,42 @@
+{% extends "aplicatie_MagazinHaine/baza.html" %}
+{% load static %}
+
+{% block titlu %}Profilul meu | {{ firma.nume }}{% endblock %}
+{% block css_extra %}<link rel="stylesheet" href="{% static 'css/contact.css' %}">{% endblock %}
+
+{% block continut %}
+<section class="card-formular lat">
+    <h2>Profilul meu</h2>
+    <p class="nota">Datele de mai jos sunt citite din sesiune.</p>
+
+    <h3>Date cont</h3>
+    <table class="tabel-profil">
+        <tr><th>Nume utilizator</th><td>{{ date.username }}</td></tr>
+        <tr><th>Prenume</th><td>{{ date.prenume }}</td></tr>
+        <tr><th>Nume</th><td>{{ date.nume }}</td></tr>
+        <tr><th>E-mail</th><td>{{ date.email }}</td></tr>
+        <tr><th>Telefon</th><td>{{ date.telefon|default:"—" }}</td></tr>
+        <tr><th>Data nașterii</th><td>{{ date.data_nasterii|default:"—" }}</td></tr>
+        <tr><th>Cont creat la</th><td>{{ date.data_inregistrarii }}</td></tr>
+    </table>
+
+    <h3>Profil</h3>
+    {% if date.profil %}
+    <table class="tabel-profil">
+        <tr><th>Țara</th><td>{{ date.profil.tara|default:"—" }}</td></tr>
+        <tr><th>Județ</th><td>{{ date.profil.judet|default:"—" }}</td></tr>
+        <tr><th>Oraș</th><td>{{ date.profil.oras|default:"—" }}</td></tr>
+        <tr><th>Strada</th><td>{{ date.profil.strada|default:"—" }}</td></tr>
+        <tr><th>Cod poștal</th><td>{{ date.profil.cod_postal|default:"—" }}</td></tr>
+    </table>
+    {% else %}
+    <p>Nu ai completat încă datele de profil. Le poți adăuga din „Modifică datele”.</p>
+    {% endif %}
+
+    <p class="actiuni">
+        <a class="buton-principal" href="{% url 'modifica_date' %}">Modifică datele</a>
+        <a class="buton-secundar" href="{% url 'schimba_parola' %}">Schimbă parola</a>
+        <a class="buton-secundar" href="{% url 'contact' %}">Contact</a>
+    </p>
+</section>
+{% endblock %}

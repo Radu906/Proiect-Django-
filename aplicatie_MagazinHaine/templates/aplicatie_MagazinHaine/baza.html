@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     {% block css_extra %}{% endblock %}
     <link rel="stylesheet" href="{% static 'css/mesaje.css' %}">
+    <link rel="stylesheet" href="{% static 'css/cont.css' %}">
 </head>
 <body>
 
@@ -63,8 +64,30 @@
                 <ul class="submeniu">
                     <li><a href="{% url 'info' %}">Informatii server</a></li>
                     <li><a href="{% url 'log' %}">Log accesari</a></li>
+
                 </ul>
             </li>
+
+            {# meniul Cont (Lab 6) #}
+            <li>
+                <span tabindex="0">{% if user.is_authenticated %}{{ user.username }}{% else %}Cont{% endif %}</span>
+                <ul class="submeniu">
+                    {% if user.is_authenticated %}
+                    <li><a href="{% url 'profil' %}">Profilul meu</a></li>
+                    <li>
+                        {# deconectarea trebuie sa fie formular cu POST, nu link #}
+                        <form method="post" action="{% url 'deconectare' %}" class="form-deconectare">
+                            {% csrf_token %}
+                            <button type="submit">Deconectare</button>
+                        </form>
+                    </li>
+                    {% else %}
+                    <li><a href="{% url 'autentificare' %}">Autentificare</a></li>
+                    <li><a href="{% url 'inregistrare' %}">Inregistrare</a></li>
+                    {% endif %}
+                </ul>
+            </li>
+
         </ul>
     </nav>
 </header>

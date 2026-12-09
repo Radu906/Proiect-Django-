@@ -5,8 +5,9 @@ from django.db.models import F
 from django.http import HttpResponse
 from django.urls import reverse_lazy
 from django.utils.html import format_html
+from django.contrib.auth.admin import UserAdmin
 
-from .models import Brand, Categorie, Eveniment, Furnizor, Produs, Varianta
+from .models import Brand, Categorie, Eveniment, Furnizor, Produs, Varianta, Angajat, Comanda, ComandaProdus, Profil, Review, Utilizator, Voucher
 
 # ---------- 8. Personalizarea site-ului de administrare ----------
 admin.site.site_header = "Administrare Magazin de Haine"      # textul din antetul paginilor
@@ -157,7 +158,40 @@ class TipMesajAdmin(admin.ModelAdmin):
 
 @admin.register(Departament)
 class DepartamentAdmin(admin.ModelAdmin):
-    list_display = ("nume", "telefon", "data_infiintare",)
+    list_display = ("nume", "locatie", "telefon", "data_infiintare", "sef")
     search_fields = ("nume", "locatie")
     filter_horizontal = ("tipuri_mesaj",)
-    
+
+
+# ---------------- Lab 6 ----------------
+class ProfilInline(admin.StackedInline):
+    # profilul se editeaza chiar in pagina utilizatorului
+    model = Profil
+    extra = 0
+
+
+@admin.register(Utilizator)
+class UtilizatorAdmin(UserAdmin):
+    # UserAdmin stie deja sa afiseze parola criptat și permisiunile; adaug doar campurile mele
+    fieldsets = UserAdmin.fieldsets + (("Date suplimentare", {"fields": ("telefon", "data_nasterii")}),)
+    add_fieldsets = UserAdmin.add_fieldsets + (("Date suplimentare", {"fields": ("email", "telefon", "data_nasterii")}),)
+    list_display = ("username", "email", "first_name", "last_name", "telefon", "is_staff")
+    inlines = [ProfilInline]
+
+
+class ComandaProdusInline(admin.TabularInline):
+    # produsele comenzii apar in pagina comenzii
+    model = ComandaProdus
+    extra = 1
+
+
+@admin.register(Comanda)
+class ComandaAdmin(admin.ModelAdmin):
+    list_display = ("id", "utilizator", "data_inregistrare", "status", "prin_curier")
+    list_filter = ("status", "prin_curier")
+    inlines = [ComandaProdusInline]
+
+
+admin.site.register(Angajat)
+admin.site.register(Voucher)
+admin.site.register(Review)
